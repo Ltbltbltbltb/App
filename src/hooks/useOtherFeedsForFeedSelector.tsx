@@ -43,12 +43,25 @@ function useOtherFeedsForFeedSelector(policyID: string): CardFeedListItem[] {
     const {cardFeedsByPolicy} = useCardFeedsForActivePolicies();
     const {feedName: selectedFeedName} = useCompanyCards({policyID});
     const {shouldShowRbrForFeedNameWithDomainID} = useCardFeedErrors();
+    const workspaceAccountID = useWorkspaceAccountID(policyID);
 
     const getOtherFeeds = () => {
         const otherPolicyFeeds: CardFeedListItem[] = [];
         for (const [feedPolicyID, cardFeeds] of Object.entries(cardFeedsByPolicy ?? {})) {
+            if (feedPolicyID === policyID) {
+                continue;
+            }
             for (const feed of cardFeeds) {
-                if (feed?.linkedPolicyIDs?.includes(policyID)) {
+                // Mirror useCardFeeds inclusion predicate for exclusion
+                if (feed?.linkedPolicyIDs) {
+                    if (feed.linkedPolicyIDs.includes(policyID)) {
+                        continue;
+                    }
+                } else if (feed?.preferredPolicy) {
+                    if (feed.preferredPolicy === policyID) {
+                        continue;
+                    }
+                } else if (feed.domainID === workspaceAccountID) {
                     continue;
                 }
                 const feedName = feed.feed;
